@@ -1,8 +1,5 @@
 # Final Big Data — Segmentasi Pelanggan Instacart (HDFS + Spark MLlib)
 
-Lingkungan sesuai brief (`Brief_Segmentasi_Instacart_BigData.pdf`): Docker Compose berisi
-HDFS NameNode + DataNode, Spark Master + Worker, dan JupyterLab (PySpark) sebagai tempat kerja.
-
 ```
 ~/final-bigdata
 ├── docker-compose.yml        # definisi 5 container
@@ -12,7 +9,7 @@ HDFS NameNode + DataNode, Spark Master + Worker, dan JupyterLab (PySpark) sebaga
 │   └── spark/                # Dockerfile (Spark 4.1.4 + Python libs + JupyterLab), spark-defaults.conf
 ├── data/raw/                 # 6 CSV Instacart dari Kaggle (sumber lokal, read-only di container)
 ├── hdfs/                     # penyimpanan fisik HDFS (namenode metadata + datanode blocks)
-├── notebooks/                # 00 (cek) + 01..06 kerangka tugas per tahap brief
+├── notebooks/                # notebook 00–08 untuk validasi, analisis, dan eksperimen
 │   └── mllib_stat.py         # wrapper ANOVATest/FValueTest (tidak tersedia di pyspark.ml.stat)
 ├── output/                   # simpan grafik/CSV kecil untuk laporan di sini
 ├── scripts/                  # start / stop / status / upload_hdfs / download_dataset / hdfs
@@ -47,7 +44,7 @@ Container memakai `restart: unless-stopped`, jadi akan hidup lagi otomatis saat 
 | Spark Worker UI | http://100.80.26.100:8081 |
 | Spark App UI (DAG/stage) | http://100.80.26.100:4040 — hanya aktif selama SparkSession di notebook hidup |
 
-## Zona HDFS (brief §5)
+## Zona HDFS
 | Path | Isi | Status |
 |---|---|---|
 | `/instacart/raw` | 6 CSV asli | **sudah terisi** |
@@ -58,7 +55,7 @@ Container memakai `restart: unless-stopped`, jadi akan hidup lagi otomatis saat 
 Dari notebook, path lengkapnya `hdfs://namenode:9000/instacart/...` (variabel `RAW`, `CURATED`, `FEATURES`, `OUTPUT`
 sudah disiapkan di sel pertama setiap notebook).
 
-## Urutan pengerjaan (brief §10)
+## Urutan pengerjaan
 | No | Notebook | Kegiatan |
 |---|---|---|
 | 1 | `01_ingest.ipynb` | skema eksplisit, baca CSV dari HDFS, validasi jumlah baris |
@@ -72,8 +69,7 @@ Kalau mau mendokumentasikan langkah upload ke HDFS untuk laporan, jalankan ulang
 (memakai `hdfs dfs -put -f`, aman diulang).
 
 ## Catatan penting: ANOVATest
-Brief menyebut `ANOVATest` dari `pyspark.ml.stat`, padahal kelas itu **hanya ada di MLlib Scala**, tidak diekspos ke Python
-(PySpark hanya punya `ChiSquareTest`, `Correlation`, `KolmogorovSmirnovTest`, `Summarizer`). Wrapper-nya sudah disiapkan:
+`ANOVATest` tersedia di MLlib Scala. Notebook memanggilnya melalui wrapper Python berikut.
 
 ```python
 from mllib_stat import ANOVATest          # notebooks/mllib_stat.py
