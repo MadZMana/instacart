@@ -1,5 +1,6 @@
 # PDF lokal untuk laporan, draf, dan dokumen pendukung.
 *.[pP][dD][fF]
+/LAPORAN_Segmentasi_Instacart_BigData.md
 
 # Konfigurasi mesin dan data yang diunduh atau dibuat saat proyek berjalan.
 /.env
