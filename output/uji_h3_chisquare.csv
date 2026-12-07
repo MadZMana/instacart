@@ -1,0 +1,3 @@
+featureIndex,pValue,degreesOfFreedom,statistic,fitur_uji,cramers_v,keputusan_H0
+0,0.0,3,1320.7247089367334,dom_time_block (4 blok jam),0.08002991274709771,Tolak H0
+1,0.0,1,226.96125704714308,is_weekend_dom (dow 0+1 >= 40%),0.033175849789908,Tolak H0

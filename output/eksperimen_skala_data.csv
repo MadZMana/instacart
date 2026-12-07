@@ -1,0 +1,4 @@
+scale_pct,input_rows,parquet_files,run_1_s,run_2_s,run_3_s,median_s,shuffle_partitions,aqe_enabled,executor_cores,cores_max,executor_memory
+10,3250178,8,3.5649,3.3552,3.6061,3.5649,64,False,2,2,1200m
+50,16228127,8,17.0615,20.005,14.4099,17.0615,64,False,2,2,1200m
+100,32434489,8,29.0126,30.2159,27.9937,29.0126,64,False,2,2,1200m

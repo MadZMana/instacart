@@ -1,0 +1,4 @@
+model,k,silhouette,ari_vs_kmeans,cluster_sizes
+KMeans,2,0.1244,1.0,"[108342, 97867]"
+BisectingKMeans,2,0.1244,0.9987,"[108380, 97829]"
+GaussianMixture,2,0.3345,0.0501,"[154514, 51695]"

@@ -1,0 +1,9 @@
+check,scope,key_columns,input_rows,output_rows,row_delta,duplicate_keys,extra_duplicate_rows,eval_set_mismatches,status
+duplicate_keys,orders,order_id,3421083,,,0,0,,OK
+duplicate_keys,order_products__prior,"order_id, product_id",32434489,,,0,0,,OK
+duplicate_keys,order_products__train,"order_id, product_id",1384617,,,0,0,,OK
+duplicate_keys,products,product_id,49688,,,0,0,,OK
+duplicate_keys,aisles,aisle_id,134,,,0,0,,OK
+duplicate_keys,departments,department_id,21,,,0,0,,OK
+join_row_count,prior,,32434489,32434489,0,,,0,OK
+join_row_count,train,,1384617,1384617,0,,,0,OK

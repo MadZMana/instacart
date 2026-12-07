@@ -1,0 +1,38 @@
+feature,label,importance
+distinct_ratio,distinct_ratio,0.2641086731469609
+n_orders,n_orders,0.2212299485932025
+share_gap_30,share_gap_30,0.1260497034832484
+reorder_ratio,reorder_ratio,0.09659774792782506
+avg_days_between,avg_days_between,0.09394308665479119
+n_distinct_products,n_distinct_products,0.07828642745866558
+std_days_between,std_days_between,0.03209202371417526
+share_morning,share_morning,0.021569767170484984
+avg_basket,avg_basket,0.014514501205375716
+dept_share_20,dept_share_20 (deli),0.008759545076989752
+std_basket,std_basket,0.007371430355682568
+dept_share_14,dept_share_14 (breakfast),0.006527107703705521
+share_dow_0,share_dow_0,0.004522057435505446
+share_dow_1,share_dow_1,0.0043771414679366506
+share_night,share_night,0.0030763645021548713
+dept_share_13,dept_share_13 (pantry),0.0025235186969735823
+avg_hour,avg_hour,0.002313802859734594
+dept_share_6,dept_share_6 (international),0.00205560119880822
+dept_share_4,dept_share_4 (produce),0.0015103530998695827
+dept_share_12,dept_share_12 (meat seafood),0.0012831958511829048
+dept_share_17,dept_share_17 (household),0.0008987915366327486
+dept_share_3,dept_share_3 (bakery),0.0008571101789698867
+dept_share_16,dept_share_16 (dairy eggs),0.000813336658329135
+share_evening,share_evening,0.0007720305395976379
+dept_share_9,dept_share_9 (dry goods pasta),0.0007429917536642467
+dept_share_11,dept_share_11 (personal care),0.0005792578742745259
+share_afternoon,share_afternoon,0.0005615503515879855
+dept_share_15,dept_share_15 (canned goods),0.0005085374827064684
+dept_share_21,dept_share_21 (missing),0.0004730370274646081
+dept_share_19,dept_share_19 (snacks),0.00031249288400763076
+dept_share_1,dept_share_1 (frozen),0.00026635570400025487
+dept_share_7,dept_share_7 (beverages),0.00024462414691640713
+dept_share_18,dept_share_18 (babies),0.00012239832819795638
+dept_share_5,dept_share_5 (alcohol),7.531159537265406e-05
+dept_share_2,dept_share_2 (other),3.763258239692981e-05
+dept_share_8,dept_share_8 (pets),1.675725775358026e-05
+dept_share_10,dept_share_10 (bulk),5.786494854177281e-06

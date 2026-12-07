@@ -1,0 +1,92 @@
+# Final Big Data - Segmentasi Pelanggan Instacart
+# HDFS (NameNode + DataNode) + Spark Standalone (Master + Worker) + JupyterLab (PySpark)
+name: final-bigdata
+
+# Image dibuild sekali oleh spark-master, dipakai ulang oleh worker & jupyter
+x-spark-image: &spark-image
+  image: final-bigdata/spark:4.1.4
+  pull_policy: never
+  restart: unless-stopped
+
+services:
+  # ---------------- HDFS ----------------
+  namenode:
+    image: apache/hadoop:3.4.2
+    container_name: namenode
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    env_file: ./docker/hadoop/hadoop.env
+    environment:
+      # format otomatis hanya saat folder metadata belum ada (pertama kali)
+      ENSURE_NAMENODE_DIR: /hadoop/dfs/name/nn
+    ports:
+      - "9870:9870"   # HDFS Web UI
+      - "9000:9000"   # HDFS RPC (hdfs://namenode:9000)
+    volumes:
+      - ./hdfs/namenode:/hadoop/dfs/name
+      - ./data:/dataset:ro       # CSV lokal, dipakai untuk `hdfs dfs -put` (bukan /data: dipakai image hadoop)
+    restart: unless-stopped
+
+  datanode:
+    image: apache/hadoop:3.4.2
+    container_name: datanode
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    env_file: ./docker/hadoop/hadoop.env
+    ports:
+      - "9864:9864"   # DataNode Web UI
+    volumes:
+      - ./hdfs/datanode:/hadoop/dfs/data
+    depends_on: [namenode]
+    restart: unless-stopped
+
+  # ---------------- SPARK ----------------
+  spark-master:
+    <<: *spark-image
+    container_name: spark-master
+    hostname: spark-master
+    build:
+      context: ./docker/spark
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+    ports:
+      - "8080:8080"   # Spark Master UI
+      - "7077:7077"
+
+  spark-worker:
+    <<: *spark-image
+    container_name: spark-worker
+    hostname: spark-worker
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--webui-port", "8081"]
+    environment:
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-8}
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-3g}
+      SPARK_DAEMON_MEMORY: 512m
+    ports:
+      - "8081:8081"   # Spark Worker UI
+    depends_on: [spark-master]
+
+  # ---------------- JUPYTER (driver PySpark) ----------------
+  jupyter:
+    <<: *spark-image
+    container_name: jupyter
+    hostname: jupyter
+    user: "1000:1000"
+    working_dir: /home/kuro/work
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser",
+              "--ServerApp.token=${JUPYTER_TOKEN:-bigdata}",
+              "--ServerApp.root_dir=/home/kuro/work"]
+    environment:
+      HOME: /home/kuro
+    ports:
+      - "8888:8888"   # JupyterLab
+      - "4040:4040"   # Spark UI aplikasi (job/stage/DAG) - aktif saat SparkSession hidup
+      - "4041:4041"
+    volumes:
+      - ./notebooks:/home/kuro/work/notebooks
+      - ./output:/home/kuro/work/output
+      - ./data:/home/kuro/work/data:ro
+    depends_on: [spark-master, namenode]

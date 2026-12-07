@@ -1,0 +1,3 @@
+cluster,n_orders,n_rules,avg_lift,max_lift,avg_confidence
+0,2514972,793,1.4269,2.1674,0.5356
+1,699902,228,1.5571,2.3442,0.4943

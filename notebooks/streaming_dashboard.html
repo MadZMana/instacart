@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming Instacart</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a131b; --panel:#111e28; --line:#304350;
+    --ink:#edf5f6; --muted:#aebfc8; --teal:#69dfc4; --blue:#88b9ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif; }
+  main { max-width:1240px; margin:auto; padding:46px 28px 60px; }
+  header { display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; align-items:start; }
+  h1 { margin:0 0 6px; font-size:clamp(29px,4vw,46px); letter-spacing:-.045em; line-height:1.12; }
+  h2 { font-size:18px; line-height:1.3; margin:0 0 10px; letter-spacing:-.015em; }
+  p { margin:0; color:var(--muted); }
+  .status { color:var(--teal); border:1px solid var(--line); padding:6px 12px; border-radius:100px; }
+  #message { margin-top:12px; color:#ffce9d; overflow-wrap:anywhere; }
+  #overview { margin-top:24px; }
+  a { color:var(--teal); }
+  .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:18px 0; }
+  .card,.panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card span { display:block; font-variant-numeric:tabular-nums; font-size:clamp(23px,3.2vw,36px);
+    font-weight:660; line-height:1.4; }
+  .card label,.detail,.legend,.footnote { color:var(--muted); }
+  .detail,.legend,.footnote { font-size:13px; }
+  .charts,.bottom { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px; }
+  canvas { display:block; width:100%; height:230px; margin-top:9px; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; margin-top:5px; }
+  .legend span::before { content:""; display:inline-block; width:13px; height:3px; vertical-align:middle;
+    margin-right:6px; background:var(--swatch); }
+  dl { margin:0; }
+  dl div { display:flex; justify-content:space-between; gap:20px; padding:9px 0; border-top:1px solid var(--line); }
+  dt { color:var(--muted); } dd { margin:0; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums; }
+  th,td { padding:7px 5px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child,td:first-child { text-align:left; }
+  th { font-size:12px; color:var(--muted); } footer { padding-top:16px; }
+  @media(max-width:760px) {
+    main { padding:26px 12px 40px; }
+    .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .card:last-child { grid-column:1 / -1; }
+    .charts,.bottom { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Streaming Instacart</h1><p>Replay data historis di HDFS · Spark Structured Streaming · Skor pelanggan dari GBT</p></div>
+    <div class="status" id="status" role="status">Menghubungkan</div>
+  </header>
+  <p id="message"></p>
+  <p id="overview">Menunggu metrik pipeline.</p>
+  <div class="cards">
+    <div class="card"><label>Pesanan masuk</label><span id="sent">—</span><p class="detail" id="source"></p></div>
+    <div class="card"><label>Pesanan diproses</label><span id="processed">—</span><p class="detail" id="files"></p></div>
+    <div class="card"><label>Pesanan antre</label><span id="backlog">—</span><p class="detail" id="latency"></p></div>
+  </div>
+  <div class="charts">
+    <section class="panel">
+      <h2>Volume per micro-batch</h2>
+      <div class="legend"><span style="--swatch:var(--teal)">Pesanan kumulatif</span></div>
+      <canvas id="volume-chart" role="img" aria-label="Pesanan yang diproses secara kumulatif"></canvas>
+    </section>
+    <section class="panel">
+      <h2>Laju pesanan per detik</h2>
+      <div class="legend"><span style="--swatch:var(--blue)">Masuk</span><span style="--swatch:var(--teal)">Diproses</span></div>
+      <canvas id="rate-chart" role="img" aria-label="Laju pesanan masuk dan diproses per micro-batch"></canvas>
+    </section>
+  </div>
+  <div class="bottom">
+    <section class="panel">
+      <h2>Kualitas dan sumber data</h2>
+      <dl>
+        <div><dt>Pesanan gagal validasi</dt><dd id="invalid">—</dd></div>
+        <div><dt>Pesanan duplikat</dt><dd id="duplicates">—</dd></div>
+        <div><dt>Pesanan melewati watermark</dt><dd id="late">—</dd></div>
+        <div><dt>Riwayat pelanggan belum lengkap</dt><dd id="incomplete">—</dd></div>
+        <div><dt>Sumber fitur</dt><dd>Pesanan CSV + item Parquet</dd></div>
+      </dl>
+      <p class="footnote">Riwayat pelanggan dihitung per putaran replay.</p>
+    </section>
+    <section class="panel">
+      <h2>Contoh prediksi terbaru</h2>
+      <p class="detail" id="prediction-note">Peluang kembali dalam kurang dari 30 hari.</p>
+      <table>
+        <thead><tr><th>Pelanggan</th><th>Peluang kembali</th></tr></thead>
+        <tbody id="predictions"></tbody>
+      </table>
+    </section>
+  </div>
+  <footer><p class="footnote" id="updated"></p></footer>
+</main>
+<script>
+const number = new Intl.NumberFormat("id-ID");
+const decimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat("id-ID", { style:"percent", maximumFractionDigits: 1 });
+const $ = id => document.getElementById(id);
+let snapshot = null;
+
+function set(id, value) { $(id).textContent = value; }
+
+function chart(id, batches, series) {
+  const canvas = $(id);
+  const width = canvas.clientWidth, height = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const margin = { left: 55, right: 15, top: 14, bottom: 31 };
+  const w = Math.max(1, width - margin.left - margin.right);
+  const h = height - margin.top - margin.bottom;
+  const seen = batches.flatMap(row => series.map(item => row[item.key] ?? 0));
+  const max = Math.max(1, ...seen) * 1.1;
+  const x = i => margin.left + w * i / Math.max(1, batches.length - 1);
+  const y = v => margin.top + h * (1 - v / max);
+  ctx.font = "12px system-ui";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i += 1) {
+    const value = max * i / 4;
+    ctx.strokeStyle = "#304350";
+    ctx.beginPath();
+    ctx.moveTo(margin.left, y(value));
+    ctx.lineTo(width - margin.right, y(value));
+    ctx.stroke();
+    ctx.fillStyle = "#aebfc8";
+    ctx.fillText(number.format(Math.round(value)), margin.left - 7, y(value) + 4);
+  }
+  ctx.textAlign = "center";
+  const step = Math.max(1, Math.ceil(batches.length / 6));
+  for (let i = 0; i < batches.length; i += step) {
+    ctx.fillText(String(batches[i].batch_id), x(i), height - 10);
+  }
+  for (const {key, color} of series) {
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    let open = false;
+    for (const [i, batch] of batches.entries()) {
+      const value = batch[key];
+      if (!Number.isFinite(value)) { open = false; continue; }
+      if (open) ctx.lineTo(x(i), y(value));
+      else ctx.moveTo(x(i), y(value));
+      open = true;
+    }
+    ctx.stroke();
+    for (const [i, batch] of batches.entries()) {
+      if (!Number.isFinite(batch[key])) continue;
+      ctx.beginPath();
+      ctx.arc(x(i), y(batch[key]), 3, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  if (!batches.length) {
+    ctx.fillStyle = "#aebfc8";
+    ctx.fillText("Belum ada micro-batch", margin.left + w / 2, y(max / 2));
+  }
+}
+
+function render(data) {
+  const batches = data?.recent_batches ?? [];
+  chart("volume-chart", batches, [{key:"processed_total", color:"#69dfc4"}]);
+  chart("rate-chart", batches, [{key:"input_rate", color:"#88b9ff"}, {key:"processing_rate", color:"#69dfc4"}]);
+  if (!data) {
+    set("status", "Menunggu pipeline");
+    return;
+  }
+  const stateLabels = {preparing:"Menyiapkan data",running:"Berjalan",completed:"Selesai",stopped:"Dihentikan",error:"Gagal"};
+  set("status", stateLabels[data.status] ?? data.status);
+  set("message", data.message ?? "");
+  set("overview", `Run ${data.run_id} · Putaran ${number.format(data.cycle)} · ${number.format(data.orders_per_cycle)} pesanan per putaran`);
+  for (const field of ["sent","processed","backlog","invalid","duplicates","late"]) set(field, number.format(data[field]));
+  set("incomplete", number.format(data.customers_seen - data.scored));
+  set("source", `Dataset asli ${number.format(data.dataset_orders)} pesanan`);
+  set("files", `${number.format(data.files_processed)} dari ${number.format(data.files_sent)} file`);
+  const last = batches.at(-1);
+  set("latency", last?.latency_s == null ? "" : `Jeda terakhir ${decimal.format(last.latency_s)} detik`);
+  set("updated", `Metrik diperbarui ${new Date(data.updated_at).toLocaleTimeString("id-ID")}. Skor mengikuti model Step 08 dan dievaluasi pada data uji terpisah.`);
+  const table = $("predictions");
+  table.replaceChildren();
+  if (!data.latest_predictions.length) {
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = 2;
+    cell.textContent = "Menunggu pelanggan dengan tiga pesanan lengkap.";
+  }
+  for (const score of data.latest_predictions) {
+    const row = table.insertRow();
+    for (const value of [score.user_id, percent.format(score.prob_kembali_kurang_30_hari)]) {
+      row.insertCell().textContent = value;
+    }
+  }
+}
+
+async function refresh() {
+  try {
+    const response = await fetch("/api/metrics", {cache:"no-store"});
+    if (!response.ok) throw Error("Dashboard API tidak tersedia.");
+    snapshot = await response.json();
+    render(snapshot);
+  } catch (error) {
+    set("message", error.message);
+  }
+}
+render(snapshot);
+refresh();
+setInterval(refresh, 2000);
+window.addEventListener("resize", () => render(snapshot));
+</script>
+</body>
+</html>
