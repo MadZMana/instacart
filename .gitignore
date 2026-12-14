@@ -6,9 +6,12 @@
 /.env
 /data/raw/
 /data/instacart.zip
+/notebooks/data/
 /hdfs/
+/output/streaming/
 
-# Cache Python dan checkpoint otomatis Jupyter.
+# Cache Python, checkpoint otomatis Jupyter, dan notebook percobaan.
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+/notebooks/Untitled.ipynb
